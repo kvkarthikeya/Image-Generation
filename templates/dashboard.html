@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - AI Image Generator{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="dashboard-header">
+        <h1>My Dashboard</h1>
+        <a href="{{ url_for('generate') }}" class="btn btn-primary">+ Generate New Image</a>
+    </div>
+    
+    {% if images %}
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="stat-number">{{ images|length }}</div>
+                <div class="stat-label">Total Images</div>
+            </div>
+        </div>
+        
+        <div class="images-grid">
+            {% for image in images %}
+                <div class="image-card">
+                    <div class="image-wrapper">
+                        <img src="{{ image.image_url }}" alt="{{ image.prompt }}" loading="lazy">
+                        <div class="image-overlay">
+                            <a href="{{ url_for('view_image', image_id=image.id) }}" class="btn btn-small btn-primary">View</a>
+                        </div>
+                    </div>
+                    <div class="image-info">
+                        <p class="image-prompt">{{ image.prompt[:80] }}{% if image.prompt|length > 80 %}...{% endif %}</p>
+                        <div class="image-meta">
+                            <span class="image-date">{{ image.created_at.strftime('%b %d, %Y') }}</span>
+                            {% if image.preset %}
+                                <span class="image-preset">{{ image.preset }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🎨</div>
+            <h2>No Images Yet</h2>
+            <p>You haven't generated any images yet. Start creating now!</p>
+            <a href="{{ url_for('generate') }}" class="btn btn-primary btn-large">Generate Your First Image</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

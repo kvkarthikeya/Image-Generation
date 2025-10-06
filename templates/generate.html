@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Image - AI Image Generator{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="generate-header">
+        <h1>Generate AI Image</h1>
+        <p>Describe what you want to see, and let AI create it for you</p>
+    </div>
+    
+    <div class="generate-container">
+        <form method="POST" action="{{ url_for('generate') }}" class="generate-form">
+            <div class="form-group">
+                <label for="prompt">Image Description</label>
+                <textarea 
+                    id="prompt" 
+                    name="prompt" 
+                    class="form-control" 
+                    rows="4" 
+                    placeholder="Describe the image you want to generate... Be as detailed as possible!"
+                    required
+                ></textarea>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary btn-small" id="enhanceBtn">✨ Enhance with AI</button>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="preset">Art Style Preset</label>
+                    <select id="preset" name="preset" class="form-control">
+                        <option value="none">None (Custom)</option>
+                        {% for key, preset in presets.items() %}
+                            <option value="{{ key }}">{{ preset.name }} - {{ preset.description }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="size">Image Size</label>
+                    <select id="size" name="size" class="form-control">
+                        <option value="1024x1024">Square (1024x1024)</option>
+                        <option value="1792x1024">Landscape (1792x1024)</option>
+                        <option value="1024x1792">Portrait (1024x1792)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="quality">Image Quality</label>
+                    <select id="quality" name="quality" class="form-control">
+                        <option value="standard">Standard</option>
+                        <option value="hd">HD (Higher Cost)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <label>
+                        <input type="checkbox" name="enhance" value="on" id="autoEnhance">
+                        Auto-enhance prompt with GPT-4
+                    </label>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-large btn-block" id="generateBtn">
+                🎨 Generate Image
+            </button>
+        </form>
+        
+        <div class="tips-section">
+            <h3>💡 Tips for Better Results</h3>
+            <ul>
+                <li>Be specific about details, colors, lighting, and composition</li>
+                <li>Mention the art style or medium (e.g., "oil painting", "digital art")</li>
+                <li>Use descriptive adjectives to convey mood and atmosphere</li>
+                <li>Try our preset styles for consistent, professional results</li>
+                <li>Enable AI enhancement to automatically improve your prompts</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<div id="loadingModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="loader"></div>
+        <p>Generating your image... This may take a moment.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('generateBtn').addEventListener('click', function(e) {
+    const form = e.target.closest('form');
+    if (form.checkValidity()) {
+        document.getElementById('loadingModal').style.display = 'flex';
+    }
+});
+
+document.getElementById('enhanceBtn').addEventListener('click', async function() {
+    const promptField = document.getElementById('prompt');
+    const originalPrompt = promptField.value.trim();
+    
+    if (!originalPrompt) {
+        alert('Please enter a prompt first!');
+        return;
+    }
+    
+    const btn = this;
+    btn.disabled = true;
+    btn.textContent = '⏳ Enhancing...';
+    
+    try {
+        const response = await fetch('/api/enhance-prompt', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ prompt: originalPrompt })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            promptField.value = data.enhanced_prompt;
+            alert('Prompt enhanced successfully!');
+        } else {
+            alert('Failed to enhance prompt: ' + data.error);
+        }
+    } catch (error) {
+        alert('Error enhancing prompt. Please try again.');
+        console.error(error);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Enhance with AI';
+    }
+});
+</script>
+{% endblock %}
